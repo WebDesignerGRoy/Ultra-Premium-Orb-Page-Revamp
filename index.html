@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tomō — Your Orb</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        orb: {
+          50: '#faf5ff',
+          100: '#f3e8ff',
+          200: '#e9d5ff',
+          300: '#d8b4fe',
+          400: '#c084fc',
+          500: '#a855f7',
+          600: '#9333ea',
+          700: '#7c3aed',
+          800: '#6b21a8',
+          900: '#581c87',
+          950: '#1a0a2e',
+        },
+        blush: {
+          400: '#f472b6',
+          500: '#ec4899',
+          600: '#db2777',
+        },
+        surface: {
+          950: '#07060d',
+          900: '#0c0b14',
+          800: '#12111c',
+          700: '#1a1928',
+          600: '#232236',
+        }
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+        serif: ['Playfair Display', 'serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  /* ═══════════════════════════════════════════
+     NOISE TEXTURE OVERLAY — Premium grain feel
+     ═══════════════════════════════════════════ */
+  .noise-overlay::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 200px 200px;
+  }
+
+  /* ═══════════════════════════════════════════
+     SCROLL-TRIGGERED REVEAL ANIMATIONS
+     ═══════════════════════════════════════════ */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    filter: blur(4px);
+    transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; filter: none; transition: none; }
+    .orb-container *, .wave-line, .pulse-ring, .float-dot { animation: none !important; }
+  }
+
+  /* ═══════════════════════════════════════════
+     HERO ORB — Concentric ring animation system
+     ═══════════════════════════════════════════ */
+  .orb-container {
+    position: relative;
+    width: 420px;
+    height: 420px;
+  }
+  @media (max-width: 640px) {
+    .orb-container { width: 300px; height: 300px; }
+  }
+
+  .orb-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .orb-ring-1 {
+    width: 100%; height: 100%;
+    border-color: rgba(168, 85, 247, 0.15);
+    animation: orb-rotate-1 20s linear infinite;
+  }
+  .orb-ring-1::after {
+    content: '';
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #a855f7;
+    top: -3px; left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 12px #a855f7;
+  }
+
+  .orb-ring-2 {
+    width: 75%; height: 75%;
+    border-color: rgba(168, 85, 247, 0.2);
+    animation: orb-rotate-2 15s linear infinite reverse;
+  }
+  .orb-ring-2::after {
+    content: '';
+    position: absolute;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #c084fc;
+    bottom: -2.5px; right: 20%;
+    box-shadow: 0 0 10px #c084fc;
+  }
+
+  .orb-ring-3 {
+    width: 50%; height: 50%;
+    border-color: rgba(236, 72, 153, 0.25);
+    animation: orb-rotate-1 12s linear infinite;
+  }
+  .orb-ring-3::after {
+    content: '';
+    position: absolute;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: #ec4899;
+    top: 50%; right: -2px;
+    transform: translateY(-50%);
+    box-shadow: 0 0 8px #ec4899;
+  }
+
+  .orb-core {
+    position: absolute;
+    width: 28%; height: 28%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%,
+      rgba(192, 132, 252, 0.6),
+      rgba(124, 58, 237, 0.4) 50%,
+      rgba(124, 58, 237, 0.1) 80%,
+      transparent
+    );
+    filter: blur(1px);
+    animation: orb-pulse 4s ease-in-out infinite;
+  }
+
+  .orb-glow {
+    position: absolute;
+    width: 60%; height: 60%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+      rgba(168, 85, 247, 0.08) 0%,
+      transparent 70%
+    );
+    animation: orb-pulse 4s ease-in-out infinite 1s;
+  }
+
+  @keyframes orb-rotate-1 {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  @keyframes orb-rotate-2 {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(-360deg); }
+  }
+  @keyframes orb-pulse {
+    0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+    50%      { opacity: 1;   transform: translate(-50%, -50%) scale(1.08); }
+  }
+
+  /* ═══════════════════════════════════════════
+     SOUND WAVE ILLUSTRATION — Elegant line art
+     ═══════════════════════════════════════════ */
+  .wave-line {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    animation: wave-draw 3s ease-out forwards;
+  }
+  .wave-line-d1 { animation-delay: 0s; }
+  .wave-line-d2 { animation-delay: 0.3s; }
+  .wave-line-d3 { animation-delay: 0.6s; }
+  .wave-line-d4 { animation-delay: 0.9s; }
+  .wave-line-d5 { animation-delay: 1.2s; }
+
+  @keyframes wave-draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Floating ambient wave in background */
+  .ambient-wave {
+    animation: ambient-float 8s ease-in-out infinite;
+  }
+  .ambient-wave-d2 { animation-delay: -2s; animation-duration: 10s; }
+  .ambient-wave-d3 { animation-delay: -4s; animation-duration: 12s; }
+
+  @keyframes ambient-float {
+    0%, 100% { transform: translateY(0) translateX(0); opacity: 0.03; }
+    50%      { transform: translateY(-15px) translateX(5px); opacity: 0.06; }
+  }
+
+  /* ═══════════════════════════════════════════
+     FLOATING DOTS — Ambient particle field
+     ═══════════════════════════════════════════ */
+  .float-dot {
+    position: absolute;
+    border-radius: 50%;
+    animation: float-up linear infinite;
+    opacity: 0;
+  }
+  @keyframes float-up {
+    0%   { opacity: 0; transform: translateY(0) scale(0.5); }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-120px) scale(0); }
+  }
+
+  /* ═══════════════════════════════════════════
+     PULSE RINGS — Feature card micro-animation
+     ═══════════════════════════════════════════ */
+  .pulse-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    animation: pulse-expand 3s ease-out infinite;
+  }
+  @keyframes pulse-expand {
+    0%   { transform: scale(0.8); opacity: 0.6; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  /* ═══════════════════════════════════════════
+     FEATURE CARD HOVER MICRO-INTERACTION
+     ═══════════════════════════════════════════ */
+  .feature-card {
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(168, 85, 247, 0.06),
+      transparent 40%
+    );
+    opacity: 0;
+    transition: opacity 0.5s;
+    pointer-events: none;
+  }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-card:hover {
+    border-color: rgba(168, 85, 247, 0.2);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -15px rgba(124, 58, 237, 0.15);
+  }
+  .feature-card .icon-wrap {
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .feature-card:hover .icon-wrap {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
+  }
+
+  /* ═══════════════════════════════════════════
+     LINE ILLUSTRATION — Abstract connective art
+     ═══════════════════════════════════════════ */
+  .line-illustration path {
+    stroke-dasharray: 800;
+    stroke-dashoffset: 800;
+    transition: stroke-dashoffset 1.5s ease-out;
+  }
+  .line-illustration.active path {
+    stroke-dashoffset: 0;
+  }
+  .line-illustration-d1 { transition-delay: 0s; }
+  .line-illustration-d2 { transition-delay: 0.2s; }
+  .line-illustration-d3 { transition-delay: 0.4s; }
+
+  /* ═══════════════════════════════════════════
+     HORIZONTAL SCROLL MARQUEE
+     ═══════════════════════════════════════════ */
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  .marquee-track {
+    animation: marquee 30s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track { animation: none; }
+  }
+
+  /* ═══════════════════════════════════════════
+     GRADIENT TEXT
+     ═══════════════════════════════════════════ */
+  .gradient-text {
+    background: linear-gradient(135deg, #c084fc 0%, #a855f7 30%, #ec4899 70%, #f472b6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .gradient-text-subtle {
+    background: linear-gradient(to right, #e2e8f0, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ═══════════════════════════════════════════
+     CTA BUTTON GLOW
+     ═══════════════════════════════════════════ */
+  .btn-glow {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .btn-glow::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, #a855f7, #ec4899, #a855f7);
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.3s;
+    filter: blur(12px);
+  }
+  .btn-glow:hover::before { opacity: 0.6; }
+  .btn-glow:hover { transform: translateY(-1px); box-shadow: 0 8px 25px -5px rgba(124, 58, 237, 0.4); }
+
+  /* ═══════════════════════════════════════════
+     CUSTOM SCROLLBAR
+     ═══════════════════════════════════════════ */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #07060d; }
+  ::-webkit-scrollbar-thumb { background: #232236; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9333ea; }
+
+  /* ═══════════════════════════════════════════
+     MINI ORB — For inline decorative use
+     ═══════════════════════════════════════════ */
+  .mini-orb {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #c084fc, #7c3aed);
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
+    display: inline-block;
+    animation: mini-orb-pulse 2s ease-in-out infinite;
+  }
+  @keyframes mini-orb-pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(168, 85, 247, 0.4); }
+    50%      { box-shadow: 0 0 16px rgba(168, 85, 247, 0.7); }
+  }
+
+  /* ═══════════════════════════════════════════
+     FREQUENCY BARS — Audio visualization motif
+     ═══════════════════════════════════════════ */
+  .freq-bar {
+    transform-origin: bottom;
+    animation: freq-pulse var(--duration) ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+  @keyframes freq-pulse {
+    0%, 100% { transform: scaleY(0.3); }
+    50%      { transform: scaleY(1); }
+  }
+</style>
+</head>
+
+<body class="bg-surface-950 text-slate-50 font-sans antialiased noise-overlay overflow-x-hidden">
+
+<!-- ═══════════════════════════════════════════
+     NAVIGATION
+     ═══════════════════════════════════════════ -->
+<nav class="fixed top-0 left-0 right-0 z-50 h-16 flex items-center px-6 backdrop-blur-xl bg-surface-950/70 border-b border-white/[0.04]">
+  <div class="max-w-7xl mx-auto w-full flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2.5 group">
+      <div class="w-7 h-7 rounded-full bg-gradient-to-br from-orb-500 to-blush-500 flex items-center justify-center shadow-lg shadow-orb-500/20 group-hover:shadow-orb-500/40 transition-shadow duration-300">
+        <div class="w-2.5 h-2.5 rounded-full bg-white/90"></div>
+      </div>
+      <span class="text-base font-semibold tracking-tight">Tomō</span>
+    </a>
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#features" class="text-sm text-slate-400 hover:text-slate-200 transition-colors duration-300">Features</a>
+      <a href="#experience" class="text-sm text-slate-400 hover:text-slate-200 transition-colors duration-300">Experience</a>
+      <a href="#sound" class="text-sm text-slate-400 hover:text-slate-200 transition-colors duration-300">Sound</a>
+      <a href="#waitlist" class="btn-glow relative z-10 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-orb-600 to-blush-600 text-sm font-medium text-white">
+        Join Waitlist
+      </a>
+    </div>
+    <button id="mobile-menu-btn" class="md:hidden p-2 text-slate-400 hover:text-white transition-colors">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div id="mobile-menu" class="fixed inset-0 z-40 bg-surface-950/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8 translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+  <a href="#features" class="text-2xl text-slate-300 hover:text-white transition-colors mobile-link">Features</a>
+  <a href="#experience" class="text-2xl text-slate-300 hover:text-white transition-colors mobile-link">Experience</a>
+  <a href="#sound" class="text-2xl text-slate-300 hover:text-white transition-colors mobile-link">Sound</a>
+  <a href="#waitlist" class="btn-glow relative z-10 inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gradient-to-r from-orb-600 to-blush-600 text-base font-medium text-white mobile-link">Join Waitlist</a>
+  <button id="mobile-menu-close" class="absolute top-5 right-6 p-2 text-slate-400 hover:text-white transition-colors">
+    <i data-lucide="x" class="w-6 h-6"></i>
+  </button>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     HERO SECTION
+     ═══════════════════════════════════════════ -->
+<section class="relative min-h-screen flex items-center justify-center pt-16 overflow-hidden">
+  <!-- Background ambient waves -->
+  <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="xMidYMid slice">
+    <path class="ambient-wave" d="M0,450 C360,350 720,550 1080,400 C1260,330 1380,370 1440,360 L1440,900 L0,900Z" fill="url(#grad-ambient-1)"/>
+    <path class="ambient-wave ambient-wave-d2" d="M0,500 C300,400 600,600 900,450 C1100,370 1300,420 1440,400 L1440,900 L0,900Z" fill="url(#grad-ambient-2)"/>
+    <path class="ambient-wave ambient-wave-d3" d="M0,550 C240,480 540,620 840,500 C1040,430 1280,470 1440,440 L1440,900 L0,900Z" fill="url(#grad-ambient-3)"/>
+    <defs>
+      <linearGradient id="grad-ambient-1" x1="0" y1="0" x2="1440" y2="900">
+        <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="#ec4899" stop-opacity="0.01"/>
+      </linearGradient>
+      <linearGradient id="grad-ambient-2" x1="0" y1="0" x2="1440" y2="900">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.02"/>
+        <stop offset="100%" stop-color="#f472b6" stop-opacity="0.005"/>
+      </linearGradient>
+      <linearGradient id="grad-ambient-3" x1="0" y1="0" x2="1440" y2="900">
+        <stop offset="0%" stop-color="#c084fc" stop-opacity="0.015"/>
+        <stop offset="100%" stop-color="#ec4899" stop-opacity="0.005"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Floating particle dots -->
+  <div class="absolute inset-0 pointer-events-none overflow-hidden" id="particle-field"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-6 flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+    <!-- Left: Copy -->
+    <div class="flex-1 text-center lg:text-left">
+      <div class="reveal inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-orb-500/20 bg-orb-500/5 backdrop-blur-sm mb-8">
+        <span class="mini-orb"></span>
+        <span class="text-xs font-medium text-orb-300 tracking-wide uppercase">Now in Early Access</span>
+      </div>
+      <h1 class="reveal reveal-delay-1 text-5xl sm:text-6xl lg:text-7xl font-serif font-normal tracking-tight leading-[1.05] mb-6">
+        Meet <span class="gradient-text">Tomō</span>
+      </h1>
+      <p class="reveal reveal-delay-2 text-lg sm:text-xl font-light text-slate-400 max-w-lg mx-auto lg:mx-0 leading-relaxed mb-10">
+        Your personal orb — an intelligent companion that listens, understands, and responds through the language of sound.
+      </p>
+      <div class="reveal reveal-delay-3 flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
+        <a href="#waitlist" class="btn-glow relative z-10 inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-orb-600 to-blush-600 text-sm font-medium text-white shadow-lg shadow-orb-600/25">
+          <span>Get Early Access</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+        <a href="#experience" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/10 text-sm font-medium text-slate-300 hover:bg-white/5 hover:border-white/20 transition-all duration-300">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span>See it in action</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right: Orb Illustration -->
+    <div class="flex-shrink-0 reveal reveal-delay-2">
+      <div class="orb-container">
+        <div class="orb-glow"></div>
+        <div class="orb-ring orb-ring-1"></div>
+        <div class="orb-ring orb-ring-2"></div>
+        <div class="orb-ring orb-ring-3"></div>
+        <div class="orb-core"></div>
+        <!-- Decorative cross lines -->
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 420 420" fill="none">
+          <line x1="210" y1="0" x2="210" y2="420" stroke="rgba(168,85,247,0.04)" stroke-width="0.5"/>
+          <line x1="0" y1="210" x2="420" y2="210" stroke="rgba(168,85,247,0.04)" stroke-width="0.5"/>
+          <circle cx="210" cy="210" r="180" stroke="rgba(168,85,247,0.03)" stroke-width="0.5" stroke-dasharray="4 8"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll indicator -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 opacity-40">
+    <span class="text-[10px] uppercase tracking-[0.2em] text-slate-500">Scroll</span>
+    <div class="w-px h-8 bg-gradient-to-b from-slate-500 to-transparent"></div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     MARQUEE DIVIDER
+     ═══════════════════════════════════════════ -->
+<div class="relative py-8 border-y border-white/[0.04] overflow-hidden">
+  <div class="marquee-track flex items-center gap-12 whitespace-nowrap" style="width: max-content;">
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Intuitive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Adaptive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Generative</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Ambient</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Responsive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Personal</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Seamless</span>
+    <span class="text-orb-700/30">✦</span>
+    <!-- Duplicate for seamless loop -->
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Intuitive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Adaptive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Generative</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Ambient</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Responsive</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Personal</span>
+    <span class="text-orb-700/30">✦</span>
+    <span class="text-xs uppercase tracking-[0.25em] text-slate-600">Seamless</span>
+    <span class="text-orb-700/30">✦</span>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     FEATURES SECTION — With line illustrations
+     ═══════════════════════════════════════════ -->
+<section id="features" class="py-24 sm:py-32 px-6">
+  <div class="max-w-7xl mx-auto">
+    <!-- Section header -->
+    <div class="text-center mb-20">
+      <p class="reveal text-xs font-semibold uppercase tracking-[0.25em] text-orb-400 mb-4">Core Capabilities</p>
+      <h2 class="reveal reveal-delay-1 text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">
+        Designed to <span class="gradient-text">feel alive</span>
+      </h2>
+      <p class="reveal reveal-delay-2 text-base font-light text-slate-500 max-w-xl mx-auto leading-relaxed">
+        Every interaction with Tomō is crafted to feel natural, responsive, and deeply personal.
+      </p>
+    </div>
+
+    <!-- Feature cards grid -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <!-- Card 1: Listen -->
+      <div class="feature-card reveal reveal-delay-1 p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-orb-500/20 to-orb-700/20 border border-orb-500/10 flex items-center justify-center mb-5 relative">
+          <i data-lucide="ear" class="w-5 h-5 text-orb-400"></i>
+          <div class="pulse-ring w-12 h-12 top-0 left-0" style="animation-delay: 0s;"></div>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Active Listening</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          Tomō perceives your environment — sounds, rhythms, moods — and adapts its presence to match your moment.
+        </p>
+        <!-- Mini wave illustration -->
+        <svg class="mt-5 w-full h-12" viewBox="0 0 200 40" fill="none">
+          <path class="wave-line wave-line-d1" d="M0,20 Q25,5 50,20 T100,20 T150,20 T200,20" stroke="rgba(168,85,247,0.2)" stroke-width="1" fill="none"/>
+          <path class="wave-line wave-line-d3" d="M0,20 Q25,30 50,20 T100,20 T150,20 T200,20" stroke="rgba(236,72,153,0.15)" stroke-width="0.8" fill="none"/>
+        </svg>
+      </div>
+
+      <!-- Card 2: Understand -->
+      <div class="feature-card reveal reveal-delay-2 p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-blush-500/20 to-blush-600/20 border border-blush-500/10 flex items-center justify-center mb-5 relative">
+          <i data-lucide="brain" class="w-5 h-5 text-blush-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Deep Understanding</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          Beyond words — Tomō reads context, emotion, and intent to form a genuine understanding of you.
+        </p>
+        <!-- Neural line illustration -->
+        <svg class="mt-5 w-full h-12" viewBox="0 0 200 40" fill="none">
+          <circle cx="30" cy="20" r="3" fill="none" stroke="rgba(236,72,153,0.3)" stroke-width="0.8"/>
+          <circle cx="100" cy="12" r="2" fill="none" stroke="rgba(236,72,153,0.25)" stroke-width="0.8"/>
+          <circle cx="100" cy="28" r="2" fill="none" stroke="rgba(236,72,153,0.25)" stroke-width="0.8"/>
+          <circle cx="170" cy="20" r="3" fill="none" stroke="rgba(236,72,153,0.3)" stroke-width="0.8"/>
+          <line x1="33" y1="19" x2="98" y2="12" stroke="rgba(236,72,153,0.15)" stroke-width="0.5"/>
+          <line x1="33" y1="21" x2="98" y2="28" stroke="rgba(236,72,153,0.15)" stroke-width="0.5"/>
+          <line x1="102" y1="12" x2="167" y2="20" stroke="rgba(236,72,153,0.15)" stroke-width="0.5"/>
+          <line x1="102" y1="28" x2="167" y2="20" stroke="rgba(236,72,153,0.15)" stroke-width="0.5"/>
+        </svg>
+      </div>
+
+      <!-- Card 3: Respond -->
+      <div class="feature-card reveal reveal-delay-3 p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-orb-400/20 to-blush-500/20 border border-orb-400/10 flex items-center justify-center mb-5 relative">
+          <i data-lucide="audio-waveform" class="w-5 h-5 text-orb-300"></i>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Sound Response</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          Responses come as generative soundscapes — ambient, musical, and uniquely crafted for each moment.
+        </p>
+        <!-- Frequency bars illustration -->
+        <div class="mt-5 flex items-end justify-center gap-1 h-10">
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-orb-400" style="height: 100%; --duration: 1.8s; --delay: 0s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-orb-400" style="height: 100%; --duration: 1.4s; --delay: 0.15s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-blush-400" style="height: 100%; --duration: 2s; --delay: 0.3s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-blush-600 to-blush-400" style="height: 100%; --duration: 1.6s; --delay: 0.1s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-blush-600 to-blush-400" style="height: 100%; --duration: 1.3s; --delay: 0.25s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-orb-400" style="height: 100%; --duration: 1.9s; --delay: 0.05s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-blush-400" style="height: 100%; --duration: 2.2s; --delay: 0.2s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-blush-600 to-blush-400" style="height: 100%; --duration: 1.5s; --delay: 0.35s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-orb-400" style="height: 100%; --duration: 1.7s; --delay: 0.1s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-orb-400" style="height: 100%; --duration: 2.1s; --delay: 0.28s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-blush-600 to-blush-400" style="height: 100%; --duration: 1.4s; --delay: 0.18s;"></div>
+          <div class="freq-bar w-1 rounded-full bg-gradient-to-t from-orb-600 to-blush-400" style="height: 100%; --duration: 1.8s; --delay: 0.08s;"></div>
+        </div>
+      </div>
+
+      <!-- Card 4: Evolve -->
+      <div class="feature-card reveal p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-orb-500/20 to-orb-700/20 border border-orb-500/10 flex items-center justify-center mb-5">
+          <i data-lucide="sparkles" class="w-5 h-5 text-orb-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Evolves With You</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          Every interaction refines its model. Tomō grows more attuned to your preferences over time.
+        </p>
+      </div>
+
+      <!-- Card 5: Private -->
+      <div class="feature-card reveal reveal-delay-1 p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-blush-500/20 to-blush-600/20 border border-blush-500/10 flex items-center justify-center mb-5">
+          <i data-lucide="shield-check" class="w-5 h-5 text-blush-400"></i>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Privately Yours</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          All processing happens on-device. Your conversations, your sounds, your data — never leave your control.
+        </p>
+      </div>
+
+      <!-- Card 6: Everywhere -->
+      <div class="feature-card reveal reveal-delay-2 p-7 rounded-3xl bg-surface-800/40 border border-white/[0.06] backdrop-blur-sm">
+        <div class="icon-wrap w-12 h-12 rounded-2xl bg-gradient-to-br from-orb-400/20 to-blush-500/20 border border-orb-400/10 flex items-center justify-center mb-5">
+          <i data-lucide="layout-grid" class="w-5 h-5 text-orb-300"></i>
+        </div>
+        <h3 class="text-lg font-semibold mb-2.5 tracking-tight">Everywhere You Are</h3>
+        <p class="text-sm font-light text-slate-500 leading-relaxed">
+          Phone, desktop, wearable — Tomō flows seamlessly across your devices with continuous context.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     EXPERIENCE SECTION — Large illustration
+     ═══════════════════════════════════════════ -->
+<section id="experience" class="py-24 sm:py-32 px-6 relative">
+  <div class="max-w-6xl mx-auto">
+    <div class="grid lg:grid-cols-2 gap-16 items-center">
+      <!-- Left: Large line illustration -->
+      <div class="reveal relative">
+        <svg class="line-illustration w-full" viewBox="0 0 500 500" fill="none">
+          <!-- Outer orbital paths -->
+          <ellipse cx="250" cy="250" rx="220" ry="220" stroke="rgba(168,85,247,0.1)" stroke-width="0.5" stroke-dasharray="6 10"/>
+          <ellipse cx="250" cy="250" rx="180" ry="140" stroke="rgba(168,85,247,0.08)" stroke-width="0.5" transform="rotate(-15 250 250)" stroke-dasharray="4 8"/>
+          <ellipse cx="250" cy="250" rx="160" ry="100" stroke="rgba(236,72,153,0.08)" stroke-width="0.5" transform="rotate(30 250 250)" stroke-dasharray="3 9"/>
+
+          <!-- Sound wave lines emanating from center -->
+          <path class="line-illustration-d1" d="M250,250 C250,220 280,200 310,210 C340,220 330,260 300,270 C270,280 240,260 250,250" stroke="url(#line-grad-1)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <path class="line-illustration-d2" d="M250,250 C250,200 300,170 350,190 C400,210 380,280 320,300 C260,320 220,280 250,250" stroke="url(#line-grad-2)" stroke-width="0.8" fill="none" stroke-linecap="round"/>
+          <path class="line-illustration-d3" d="M250,250 C250,180 330,140 400,170 C470,200 440,310 350,340 C260,370 200,310 250,250" stroke="url(#line-grad-3)" stroke-width="0.5" fill="none" stroke-linecap="round"/>
+
+          <!-- Center orb -->
+          <circle cx="250" cy="250" r="24" fill="none" stroke="url(#core-grad)" stroke-width="1.5"/>
+          <circle cx="250" cy="250" r="12" fill="url(#core-fill)"/>
+          <circle cx="250" cy="250" r="5" fill="rgba(255,255,255,0.8)"/>
+
+          <!-- Floating nodes on orbits -->
+          <circle cx="470" cy="250" r="3" fill="#a855f7" opacity="0.6"/>
+          <circle cx="70" cy="200" r="2.5" fill="#ec4899" opacity="0.5"/>
+          <circle cx="350" cy="80" r="2" fill="#c084fc" opacity="0.4"/>
+          <circle cx="150" cy="400" r="2.5" fill="#f472b6" opacity="0.5"/>
+          <circle cx="420" cy="380" r="2" fill="#a855f7" opacity="0.3"/>
+
+          <!-- Connecting lines to nodes -->
+          <line x1="250" y1="250" x2="470" y2="250" stroke="rgba(168,85,247,0.06)" stroke-width="0.5"/>
+          <line x1="250" y1="250" x2="70" y2="200" stroke="rgba(236,72,153,0.05)" stroke-width="0.5"/>
+          <line x1="250" y1="250" x2="350" y2="80" stroke="rgba(192,132,252,0.05)" stroke-width="0.5"/>
+
+          <defs>
+            <linearGradient id="line-grad-1" x1="250" y1="250" x2="310" y2="210">
+              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.6"/>
+              <stop offset="100%" stop-color="#ec4899" stop-opacity="0.3"/>
+            </linearGradient>
+            <linearGradient id="line-grad-2" x1="250" y1="250" x2="350" y2="190">
+              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="#ec4899" stop-opacity="0.15"/>
+            </linearGradient>
+            <linearGradient id="line-grad-3" x1="250" y1="250" x2="400" y2="170">
+              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#ec4899" stop-opacity="0.08"/>
+            </linearGradient>
+            <linearGradient id="core-grad" x1="226" y1="226" x2="274" y2="274">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+            <radialGradient id="core-fill" cx="0.4" cy="0.4" r="0.6">
+              <stop offset="0%" stop-color="rgba(192,132,252,0.5)"/>
+              <stop offset="100%" stop-color="rgba(124,58,237,0.1)"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <!-- Right: Copy -->
+      <div>
+        <p class="reveal text-xs font-semibold uppercase tracking-[0.25em] text-orb-400 mb-4">The Experience</p>
+        <h2 class="reveal reveal-delay-1 text-3xl sm:text-4xl font-serif tracking-tight mb-6 leading-tight">
+          Not a chatbot.<br>
+          A <span class="gradient-text">presence</span>.
+        </h2>
+        <p class="reveal reveal-delay-2 text-base font-light text-slate-500 leading-relaxed mb-8">
+          Tomō doesn't converse through text boxes. It exists as an ambient orb — a visual and sonic entity that breathes, pulses, and responds to you in real time. The more you interact, the more it becomes <em class="text-slate-300 not-italic font-normal">yours</em>.
+        </p>
+        <div class="space-y-5">
+          <div class="reveal reveal-delay-2 flex items-start gap-4">
+            <div class="w-8 h-8 rounded-lg bg-orb-500/10 border border-orb-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <i data-lucide="circle-dot" class="w-4 h-4 text-orb-400"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-200 mb-1">Living visual feedback</p>
+              <p class="text-sm font-light text-slate-500">The orb shifts color, rhythm, and form to reflect its understanding.</p>
+            </div>
+          </div>
+          <div class="reveal reveal-delay-3 flex items-start gap-4">
+            <div class="w-8 h-8 rounded-lg bg-blush-500/10 border border-blush-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <i data-lucide="music" class="w-4 h-4 text-blush-400"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-200 mb-1">Generative soundscapes</p>
+              <p class="text-sm font-light text-slate-500">Unique audio responses composed in real-time, never repetitive.</p>
+            </div>
+          </div>
+          <div class="reveal reveal-delay-4 flex items-start gap-4">
+            <div class="w-8 h-8 rounded-lg bg-orb-400/10 border border-orb-400/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <i data-lucide="fingerprint" class="w-4 h-4 text-orb-300"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-200 mb-1">Uniquely personalized</p>
+              <p class="text-sm font-light text-slate-500">No two Tomō instances are alike — shaped entirely by your interactions.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SOUND SECTION — Full-width wave illustration
+     ═══════════════════════════════════════════ -->
+<section id="sound" class="py-24 sm:py-32 px-6 relative overflow-hidden">
+  <!-- Subtle background gradient -->
+  <div class="absolute inset-0 bg-gradient-to-b from-transparent via-orb-950/30 to-transparent pointer-events-none"></div>
+
+  <div class="relative max-w-6xl mx-auto">
+    <div class="text-center mb-16">
+      <p class="reveal text-xs font-semibold uppercase tracking-[0.25em] text-orb-400 mb-4">Sound Design</p>
+      <h2 class="reveal reveal-delay-1 text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">
+        A new <span class="gradient-text">language</span> of response
+      </h2>
+      <p class="reveal reveal-delay-2 text-base font-light text-slate-500 max-w-xl mx-auto leading-relaxed">
+        Tomō speaks through generative audio — layered, evolving soundscapes that convey meaning beyond words.
+      </p>
+    </div>
+
+    <!-- Full-width sound wave SVG illustration -->
+    <div class="reveal reveal-delay-2 relative rounded-3xl bg-surface-800/30 border border-white/[0.06] p-8 sm:p-12 overflow-hidden">
+      <!-- Glow behind waves -->
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-1/2 bg-orb-600/5 rounded-full blur-3xl pointer-events-none"></div>
+
+      <svg class="relative w-full" viewBox="0 0 1000 200" fill="none" preserveAspectRatio="none" style="height: 160px;">
+        <!-- Wave layers -->
+        <path class="wave-line wave-line-d1" d="M0,100 C50,60 100,140 150,100 C200,60 250,140 300,100 C350,60 400,140 450,100 C500,60 550,140 600,100 C650,60 700,140 750,100 C800,60 850,140 900,100 C950,60 1000,140 1000,100"
+          stroke="url(#wave-grad-1)" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path class="wave-line wave-line-d2" d="M0,100 C50,75 100,125 150,100 C200,75 250,125 300,100 C350,75 400,125 450,100 C500,75 550,125 600,100 C650,75 700,125 750,100 C800,75 850,125 900,100 C950,75 1000,125 1000,100"
+          stroke="url(#wave-grad-2)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path class="wave-line wave-line-d3" d="M0,100 C50,85 100,115 150,100 C200,85 250,115 300,100 C350,85 400,115 450,100 C500,85 550,115 600,100 C650,85 700,115 750,100 C800,85 850,115 900,100 C950,85 1000,115 1000,100"
+          stroke="url(#wave-grad-3)" stroke-width="1" fill="none" stroke-linecap="round"/>
+        <path class="wave-line wave-line-d4" d="M0,100 C50,92 100,108 150,100 C200,92 250,108 300,100 C350,92 400,108 450,100 C500,92 550,108 600,100 C650,92 700,108 750,100 C800,92 850,108 900,100 C950,92 1000,108 1000,100"
+          stroke="url(#wave-grad-4)" stroke-width="0.6" fill="none" stroke-linecap="round"/>
+        <path class="wave-line wave-line-d5" d="M0,100 C50,96 100,104 150,100 C200,96 250,104 300,100 C350,96 400,104 450,100 C500,96 550,104 600,100 C650,96 700,104 750,100 C800,96 850,104 900,100 C950,96 1000,104 1000,100"
+          stroke="url(#wave-grad-5)" stroke-width="0.4" fill="none" stroke-linecap="round"/>
+
+        <defs>
+          <linearGradient id="wave-grad-1" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0%" stop-color="#7c3aed" stop-opacity="0"/>
+            <stop offset="15%" stop-color="#7c3aed" stop-opacity="0.5"/>
+            <stop offset="50%" stop-color="#a855f7" stop-opacity="0.7"/>
+            <stop offset="85%" stop-color="#ec4899" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#ec4899" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wave-grad-2" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0%" stop-color="#9333ea" stop-opacity="0"/>
+            <stop offset="20%" stop-color="#9333ea" stop-opacity="0.35"/>
+            <stop offset="50%" stop-color="#c084fc" stop-opacity="0.5"/>
+            <stop offset="80%" stop-color="#f472b6" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#f472b6" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wave-grad-3" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0"/>
+            <stop offset="25%" stop-color="#a855f7" stop-opacity="0.25"/>
+            <stop offset="50%" stop-color="#d8b4fe" stop-opacity="0.35"/>
+            <stop offset="75%" stop-color="#f9a8d4" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#f9a8d4" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wave-grad-4" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0%" stop-color="#c084fc" stop-opacity="0"/>
+            <stop offset="30%" stop-color="#c084fc" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#e9d5ff" stop-opacity="0.2"/>
+            <stop offset="70%" stop-color="#fce7f3" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#fce7f3" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wave-grad-5" x1="0" y1="0" x2="1000" y2="0">
+            <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0"/>
+            <stop offset="35%" stop-color="#d8b4fe" stop-opacity="0.1"/>
+            <stop offset="50%" stop-color="#f3e8ff" stop-opacity="0.12"/>
+            <stop offset="65%" stop-color="#fce7f3" stop-opacity="0.1"/>
+            <stop offset="100%" stop-color="#fce7f3" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Labels -->
+      <div class="relative flex items-center justify-between mt-6 text-[10px] uppercase tracking-[0.2em] text-slate-600">
+        <span>Ambient</span>
+        <span>Harmonic</span>
+        <span>Rhythmic</span>
+        <span>Melodic</span>
+        <span>Ethereal</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SOCIAL PROOF / STATS
+     ═══════════════════════════════════════════ -->
+<section class="py-20 px-6 border-y border-white/[0.04]">
+  <div class="max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+    <div class="reveal">
+      <p class="text-3xl sm:text-4xl font-serif gradient-text mb-2">12k+</p>
+      <p class="text-xs uppercase tracking-[0.15em] text-slate-600">Waitlist signups</p>
+    </div>
+    <div class="reveal reveal-delay-1">
+      <p class="text-3xl sm:text-4xl font-serif gradient-text mb-2">4.9</p>
+      <p class="text-xs uppercase tracking-[0.15em] text-slate-600">Beta tester rating</p>
+    </div>
+    <div class="reveal reveal-delay-2">
+      <p class="text-3xl sm:text-4xl font-serif gradient-text mb-2">∞</p>
+      <p class="text-xs uppercase tracking-[0.15em] text-slate-600">Unique soundscapes</p>
+    </div>
+    <div class="reveal reveal-delay-3">
+      <p class="text-3xl sm:text-4xl font-serif gradient-text mb-2">0ms</p>
+      <p class="text-xs uppercase tracking-[0.15em] text-slate-600">Cloud dependency</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     TESTIMONIAL
+     ═══════════════════════════════════════════ -->
+<section class="py-24 sm:py-32 px-6">
+  <div class="max-w-3xl mx-auto text-center">
+    <div class="reveal mb-8">
+      <svg class="mx-auto w-10 h-10 text-orb-500/20" viewBox="0 0 40 40" fill="currentColor">
+        <path d="M10,25 L5,30 L5,15 Q5,10 10,10 L18,10 Q23,10 23,15 L23,20 Q23,25 18,25 Z M27,25 L22,30 L22,15 Q22,10 27,10 L35,10 Q40,10 40,15 L40,20 Q40,25 35,25 Z"/>
+      </svg>
+    </div>
+    <blockquote class="reveal reveal-delay-1 text-xl sm:text-2xl font-serif font-normal text-slate-200 leading-relaxed mb-8">
+      "Tomō doesn't feel like technology. It feels like something that's <span class="gradient-text">actually listening</span> — the first digital companion that made me slow down and pay attention."
+    </blockquote>
+    <div class="reveal reveal-delay-2">
+      <p class="text-sm font-medium text-slate-300">Maya Chen</p>
+      <p class="text-xs text-slate-600 mt-1">Sound Designer & Beta Tester</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     CTA / WAITLIST SECTION
+     ═══════════════════════════════════════════ -->
+<section id="waitlist" class="py-24 sm:py-32 px-6 relative">
+  <!-- Background glow -->
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-orb-600/5 rounded-full blur-[120px] pointer-events-none"></div>
+
+  <div class="relative max-w-xl mx-auto text-center">
+    <div class="reveal">
+      <div class="w-16 h-16 rounded-full bg-gradient-to-br from-orb-500/20 to-blush-500/20 border border-orb-500/15 flex items-center justify-center mx-auto mb-8 relative">
+        <div class="w-6 h-6 rounded-full bg-gradient-to-br from-orb-500 to-blush-500 shadow-lg shadow-orb-500/30"></div>
+        <div class="pulse-ring w-16 h-16 top-0 left-0" style="animation-delay: 0s;"></div>
+        <div class="pulse-ring w-16 h-16 top-0 left-0" style="animation-delay: 1s;"></div>
+      </div>
+    </div>
+
+    <h2 class="reveal reveal-delay-1 text-3xl sm:text-4xl lg:text-5xl font-serif tracking-tight mb-5">
+      Ready to meet <span class="gradient-text">yours</span>?
+    </h2>
+    <p class="reveal reveal-delay-2 text-base font-light text-slate-500 leading-relaxed mb-10">
+      Join the early access waitlist. We're onboarding in small batches to ensure every Tomō gets the attention it deserves.
+    </p>
+
+    <!-- Email form -->
+    <form id="waitlist-form" class="reveal reveal-delay-3 flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onsubmit="return false;">
+      <div class="flex-1 relative">
+        <input type="email" id="email-input" placeholder="your@email.com" required
+          class="w-full px-5 py-3.5 rounded-full bg-surface-800/60 border border-white/[0.08] text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-orb-500/40 focus:ring-1 focus:ring-orb-500/20 transition-all duration-300 backdrop-blur-sm">
+      </div>
+      <button type="submit" id="submit-btn" class="btn-glow relative z-10 inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-orb-600 to-blush-600 text-sm font-medium text-white whitespace-nowrap">
+        <span>Join</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+    </form>
+    <div id="form-message" class="mt-4 text-sm hidden"></div>
+    <p class="reveal reveal-delay-4 text-xs text-slate-700 mt-4">No spam. Unsubscribe anytime. We respect your inbox.</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     FOOTER
+     ═══════════════════════════════════════════ -->
+<footer class="border-t border-white/[0.04] py-12 px-6">
+  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+    <div class="flex items-center gap-2.5">
+      <div class="w-5 h-5 rounded-full bg-gradient-to-br from-orb-500 to-blush-500 flex items-center justify-center">
+        <div class="w-2 h-2 rounded-full bg-white/90"></div>
+      </div>
+      <span class="text-sm font-medium text-slate-500">Tomō</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <a href="#" class="text-xs text-slate-600 hover:text-slate-400 transition-colors">Privacy</a>
+      <a href="#" class="text-xs text-slate-600 hover:text-slate-400 transition-colors">Terms</a>
+      <a href="#" class="text-xs text-slate-600 hover:text-slate-400 transition-colors">Contact</a>
+    </div>
+    <p class="text-xs text-slate-700">© 2025 Tomō. All rights reserved.</p>
+  </div>
+</footer>
+
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+     ═══════════════════════════════════════════ -->
+<script>
+  // Initialize Lucide icons
+  lucide.createIcons();
+
+  // ─── SCROLL REVEAL ───
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('active');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal, .line-illustration').forEach(el => {
+    revealObserver.observe(el);
+  });
+
+  // ─── FEATURE CARD MOUSE TRACKING ───
+  document.querySelectorAll('.feature-card').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+    });
+  });
+
+  // ─── MOBILE MENU ───
+  const mobileMenu = document.getElementById('mobile-menu');
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenuClose = document.getElementById('mobile-menu-close');
+
+  mobileMenuBtn.addEventListener('click', () => {
+    mobileMenu.classList.remove('translate-x-full');
+    mobileMenu.classList.add('translate-x-0');
+  });
+
+  function closeMenu() {
+    mobileMenu.classList.remove('translate-x-0');
+    mobileMenu.classList.add('translate-x-full');
+  }
+
+  mobileMenuClose.addEventListener('click', closeMenu);
+  document.querySelectorAll('.mobile-link').forEach(link => {
+    link.addEventListener('click', closeMenu);
+  });
+
+  // ─── SMOOTH SCROLL ───
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      e.preventDefault();
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  // ─── FLOATING PARTICLE FIELD ───
+  const particleField = document.getElementById('particle-field');
+  const particleCount = 20;
+
+  for (let i = 0; i < particleCount; i++) {
+    const dot = document.createElement('div');
+    dot.classList.add('float-dot');
+    const size = Math.random() * 3 + 1;
+    const isPurple = Math.random() > 0.4;
+    dot.style.width = size + 'px';
+    dot.style.height = size + 'px';
+    dot.style.background = isPurple
+      ? `rgba(168, 85, 247, ${Math.random() * 0.5 + 0.2})`
+      : `rgba(236, 72, 153, ${Math.random() * 0.4 + 0.2})`;
+    dot.style.left = Math.random() * 100 + '%';
+    dot.style.top = Math.random() * 100 + '%';
+    dot.style.animationDuration = (Math.random() * 6 + 6) + 's';
+    dot.style.animationDelay = (Math.random() * 8) + 's';
+    particleField.appendChild(dot);
+  }
+
+  // ─── WAITLIST FORM ───
+  const form = document.getElementById('waitlist-form');
+  const emailInput = document.getElementById('email-input');
+  const submitBtn = document.getElementById('submit-btn');
+  const formMessage = document.getElementById('form-message');
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = emailInput.value.trim();
+
+    if (!email || !email.includes('@')) {
+      formMessage.textContent = 'Please enter a valid email address.';
+      formMessage.className = 'mt-4 text-sm text-blush-400';
+      formMessage.classList.remove('hidden');
+      return;
+    }
+
+    // Simulate submission
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span>Joining...</span>';
+
+    setTimeout(() => {
+      formMessage.textContent = '✓ You\'re on the list. We\'ll be in touch soon.';
+      formMessage.className = 'mt-4 text-sm text-orb-400';
+      formMessage.classList.remove('hidden');
+      submitBtn.innerHTML = '<span>Joined!</span><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      emailInput.value = '';
+      emailInput.disabled = true;
+    }, 1200);
+  });
+
+  // ─── NAV BACKGROUND ON SCROLL ───
+  const nav = document.querySelector('nav');
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    if (scrollY > 50) {
+      nav.style.borderBottomColor = 'rgba(255,255,255,0.06)';
+      nav.style.backgroundColor = 'rgba(7,6,13,0.85)';
+    } else {
+      nav.style.borderBottomColor = 'rgba(255,255,255,0.04)';
+      nav.style.backgroundColor = 'rgba(7,6,13,0.7)';
+    }
+    lastScroll = scrollY;
+  });
+</script>
+
+</body>
+</html>
